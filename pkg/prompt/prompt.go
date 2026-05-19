@@ -206,14 +206,18 @@ func (s *Prompt) Run() error {
 				prompt.OptionPrefix(s.prefix),
 				prompt.OptionLivePrefix(func() (string, bool) {
 					if s.prefixGit {
-						r, err := git.PlainOpen(env.ProjectRoot())
-						if err != nil {
+						r, err := git.PlainOpenWithOptions(env.ProjectRoot(), &git.PlainOpenOptions{
+							EnableDotGitCommonDir: true,
+						})
+						if err != nil || r == nil {
 							s.l.Debug("failed to open git repository", "error", err)
+							return s.prefix, true
 						}
 
 						ref, err := r.Head()
-						if err != nil {
+						if err != nil || ref == nil {
 							s.l.Debug("failed to fetch HEAD", "error", err)
+							return s.prefix, true
 						}
 
 						name := ref.Name().Short()
